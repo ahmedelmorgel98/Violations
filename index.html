@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2563eb">
+<title>تسجيل مخالفة</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚨</text></svg>">
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { font-family: Tahoma, Arial, sans-serif; background:#f3f4f6; padding:16px; }
+  .card { width:100%; max-width:480px; margin:auto; background:#fff; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  h2, h3 { margin-top:0; }
+  label { display:block; margin:14px 0 6px; font-weight:bold; }
+  input, textarea, select { width:100%; padding:12px; font-size:16px; border:1px solid #ccc; border-radius:8px; background:#fff; font-family:inherit; }
+  textarea { min-height:90px; }
+  button, .btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; min-height:52px; display:block; width:100%; text-align:center; padding:14px; margin-top:18px; font-size:17px; border:0; border-radius:8px; color:#fff; text-decoration:none; cursor:pointer; font-family:inherit; }
+  button:disabled { opacity:.6; }
+  #idBtn, #passBtn, #send, #vBtn { background:#2563eb; }
+  #wa { background:#25d366; }
+  #copyBtn { background:#0f766e; }
+  #again, #backBtn, #vBack { background:#6b7280; }
+  #msgBox { display:none; margin-top:12px; min-height:110px; }
+  .err { margin-top:12px; color:#b91c1c; }
+  .who { background:#eef2ff; padding:10px 12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .who a { font-size:13px; color:#2563eb; cursor:pointer; margin-right:10px; }
+  .hint { font-size:13px; color:#6b7280; margin-top:6px; }
+  .res { margin-top:14px; padding:14px; border-radius:10px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .res.ok { background:#dcfce7; }
+  .res.warn { background:#fef3c7; }
+  .res.bad { background:#fee2e2; }
+  #idBox, #passBox, #formBox, #done, #verifyBox, #confirmWrap, #companyWrap { display:none; }
+  .err, .hint, .who, label { overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>🚨 تسجيل مخالفة</h2>
+
+  <!-- 1) المعرّف -->
+  <div id="idBox">
+    <label>المعرّف (كود الموظف) *</label>
+    <input id="loginId" type="text" autocomplete="off" placeholder="مثال: E101">
+    <button type="button" id="idBtn" onclick="nextStep()">التالي</button>
+    <div id="idMsg" class="err"></div>
+  </div>
+
+  <!-- 2) كلمة المرور -->
+  <div id="passBox">
+    <div id="passHint" class="hint"></div>
+    <label>كلمة المرور *</label>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div id="confirmWrap">
+      <label>أعد كتابة كلمة المرور *</label>
+      <input id="pw2" type="password" autocomplete="new-password">
+    </div>
+    <button type="button" id="passBtn" onclick="submitPass()">دخول</button>
+    <button type="button" id="backBtn" onclick="backToId()">رجوع</button>
+    <div id="passMsg" class="err"></div>
+  </div>
+
+  <!-- 3) نموذج المخالفة -->
+  <div id="formBox">
+    <div class="who">
+      <span>👤 <b id="whoName"></b></span>
+      <span>
+        <a id="verifyLink" onclick="openVerify()" style="display:none">🔍 تحقق</a>
+        <a onclick="logout()">تسجيل الخروج</a>
+      </span>
+    </div>
+
+    <label>رقم الوحدة *</label>
+    <input id="unit" type="text" placeholder="مثال: A12 أو 12ب" autocomplete="off">
+
+    <label>المخالفة تخص *</label>
+    <select id="party" onchange="toggleCompany()">
+      <option value="">اختر...</option>
+      <option value="عميل">عميل</option>
+      <option value="شركة">شركة</option>
+    </select>
+
+    <div id="companyWrap">
+      <label>اسم الشركة *</label>
+      <input id="company" type="text" autocomplete="off" placeholder="اكتب اسم الشركة">
+    </div>
+
+    <label>شرح المخالفة *</label>
+    <textarea id="desc" placeholder="اكتب وصف المخالفة"></textarea>
+
+    <button type="button" id="send" onclick="submitForm()">حفظ المخالفة</button>
+    <div id="msg" class="err"></div>
+  </div>
+
+  <!-- 4) بعد الحفظ -->
+  <div id="done">
+    <p>✅ تم الحفظ بنجاح. ابعت الرسالة على الجروب، وبعدها ابعت صورة المخالفة.</p>
+    <a id="wa" class="btn" target="_blank" rel="noopener">إرسال على الواتساب</a>
+    <button type="button" id="copyBtn" onclick="copyMsg()">نسخ الرسالة (لو الواتساب ما فتحش)</button>
+    <textarea id="msgBox" readonly></textarea>
+    <button type="button" id="again" onclick="resetForm()">تسجيل مخالفة جديدة</button>
+  </div>
+
+  <!-- 5) التحقق من رسالة (للمشرف) -->
+  <div id="verifyBox">
+    <h3>🔍 التحقق من رسالة</h3>
+    <div class="hint">انسخ الرسالة من الجروب كاملة والصقها هنا.</div>
+    <textarea id="vtext" placeholder="الصق الرسالة هنا"></textarea>
+    <button type="button" id="vBtn" onclick="runVerify()">تحقق</button>
+    <button type="button" id="vBack" onclick="showForm()">رجوع</button>
+    <div id="vRes"></div>
+  </div>
+</div>
+
+<script>
+/* ضع هنا رابط تطبيق الويب (Apps Script) الذي ينتهي بـ /exec */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwS2q1VlUB1DHIuRaObks0MQXd9lz_IExmZ4sjLRsx9AJJWI6RFGNNLND8qQV4eK1XC/exec';
+
+let user = null;
+let pendingId = '';
+let mode = '';
+try { user = JSON.parse(localStorage.getItem('violUser') || 'null'); } catch (e) {}
+
+/* --- الاتصال بالسيرفر --- */
+function api(action, data) {
+  return fetch(API_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    body: JSON.stringify({ action: action, data: data })
+  })
+  .catch(function () {
+    throw new Error('تعذر الاتصال بالسيرفر، تأكد من الإنترنت وحاول تاني.');
+  })
+  .then(function (r) { return r.json(); })
+  .then(function (j) {
+    if (!j.ok) throw new Error(j.error || 'حصل خطأ');
+    return j.data;
+  });
+}
+
+function show(id, on) { document.getElementById(id).style.display = on ? 'block' : 'none'; }
+function setText(id, t) { document.getElementById(id).textContent = t; }
+
+function showScreen(name) {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  show('idBox', name === 'id');
+  show('passBox', name === 'pass');
+  show('formBox', name === 'form');
+  show('done', name === 'done');
+  show('verifyBox', name === 'verify');
+  window.scrollTo(0, 0);
+}
+
+function showForm() {
+  setText('whoName', user.name);
+  document.getElementById('verifyLink').style.display = (user.role === 'مشرف') ? 'inline' : 'none';
+  showScreen('form');
+}
+
+/* --- الخطوة 1: المعرّف --- */
+function nextStep() {
+  const id = document.getElementById('loginId').value.trim();
+  setText('idMsg', '');
+  if (!id) { setText('idMsg', 'اكتب المعرّف.'); return; }
+
+  const btn = document.getElementById('idBtn');
+  btn.disabled = true;
+  btn.textContent = 'جاري التحقق...';
+  api('checkId', { id: id })
+    .then(function (res) {
+      btn.disabled = false;
+      btn.textContent = 'التالي';
+      pendingId = id;
+      mode = res.status;
+      document.getElementById('pw').value = '';
+      document.getElementById('pw2').value = '';
+      setText('passMsg', '');
+      if (mode === 'setup') {
+        setText('passHint', 'أول مرة؟ اختر كلمة مرور خاصة بيك (6 أحرف على الأقل) واحفظها.');
+        show('confirmWrap', true);
+        setText('passBtn', 'حفظ كلمة المرور والدخول');
+      } else {
+        setText('passHint', '');
+        show('confirmWrap', false);
+        setText('passBtn', 'دخول');
+      }
+      showScreen('pass');
+    })
+    .catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = 'التالي';
+      setText('idMsg', err.message);
+    });
+}
+
+function backToId() { showScreen('id'); }
+
+/* --- الخطوة 2: كلمة المرور --- */
+function submitPass() {
+  const pw = document.getElementById('pw').value;
+  const pw2 = document.getElementById('pw2').value;
+  setText('passMsg', '');
+  if (!pw) { setText('passMsg', 'اكتب كلمة المرور.'); return; }
+
+  const btn = document.getElementById('passBtn');
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'جاري التحقق...';
+
+  const call = (mode === 'setup')
+    ? api('setPassword', { id: pendingId, pw: pw, pw2: pw2 })
+    : api('login', { id: pendingId, pw: pw });
+
+  call
+    .then(function (res) {
+      user = { id: res.id, name: res.name, role: res.role || '', token: res.token };
+      try { localStorage.setItem('violUser', JSON.stringify(user)); } catch (e) {}
+      btn.disabled = false;
+      btn.textContent = label;
+      showForm();
+    })
+    .catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = label;
+      setText('passMsg', err.message);
+    });
+}
+
+function logout() {
+  try { localStorage.removeItem('violUser'); } catch (e) {}
+  user = null;
+  document.getElementById('loginId').value = '';
+  showScreen('id');
+}
+
+/* --- إظهار خانة الشركة --- */
+function toggleCompany() {
+  const isCompany = document.getElementById('party').value === 'شركة';
+  show('companyWrap', isCompany);
+  if (!isCompany) document.getElementById('company').value = '';
+}
+
+/* --- نسخ الرسالة --- */
+function copyMsg() {
+  const box = document.getElementById('msgBox');
+  const btn = document.getElementById('copyBtn');
+  box.style.display = 'block';
+  box.focus();
+  box.select();
+  box.setSelectionRange(0, 99999);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  btn.textContent = ok ? 'تم النسخ ✅ الصقها في الجروب' : 'انسخ النص من الخانة بالضغط المطوّل';
+}
+
+/* --- تفريغ النموذج لمخالفة جديدة --- */
+function resetForm() {
+  document.getElementById('unit').value = '';
+  document.getElementById('party').value = '';
+  document.getElementById('company').value = '';
+  document.getElementById('desc').value = '';
+  show('companyWrap', false);
+  const btn = document.getElementById('send');
+  btn.disabled = false;
+  btn.textContent = 'حفظ المخالفة';
+  setText('msg', '');
+  document.getElementById('msgBox').style.display = 'none';
+  document.getElementById('copyBtn').textContent = 'نسخ الرسالة (لو الواتساب ما فتحش)';
+  showForm();
+}
+
+/* --- التحقق من رسالة (للمشرف) --- */
+function openVerify() {
+  const res = document.getElementById('vRes');
+  res.className = '';
+  res.textContent = '';
+  showScreen('verify');
+}
+
+function runVerify() {
+  const text = document.getElementById('vtext').value;
+  const res = document.getElementById('vRes');
+  res.className = '';
+  res.textContent = '';
+  if (!text.trim()) {
+    res.className = 'res bad';
+    res.textContent = 'الصق نص الرسالة أولًا.';
+    return;
+  }
+
+  const btn = document.getElementById('vBtn');
+  btn.disabled = true;
+  btn.textContent = 'جاري التحقق...';
+
+  api('verifyMessage', { id: user.id, token: user.token, text: text })
+    .then(function (r) {
+      btn.disabled = false;
+      btn.textContent = 'تحقق';
+      res.className = 'res ' + (r.status === 'ok' ? 'ok' : (r.status === 'sheet' ? 'warn' : 'bad'));
+      res.textContent = r.title + '\n' + r.lines.join('\n');
+    })
+    .catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = 'تحقق';
+      if (String(err.message).indexOf('انتهت الجلسة') !== -1) {
+        logout();
+        setText('idMsg', 'انتهت الجلسة، سجل دخول من جديد.');
+        return;
+      }
+      res.className = 'res bad';
+      res.textContent = err.message;
+    });
+}
+
+/* --- حفظ المخالفة --- */
+function submitForm() {
+  const unit = document.getElementById('unit').value.trim();
+  const party = document.getElementById('party').value;
+  const desc = document.getElementById('desc').value.trim();
+  const company = document.getElementById('company').value.trim();
+  setText('msg', '');
+
+  if (!unit || !party || !desc) {
+    setText('msg', 'من فضلك املأ رقم الوحدة، واختر عميل/شركة، واكتب الشرح.');
+    return;
+  }
+  if (party === 'شركة' && !company) {
+    setText('msg', 'اكتب اسم الشركة.');
+    return;
+  }
+
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+
+  const btn = document.getElementById('send');
+  btn.disabled = true;
+  btn.textContent = 'جاري الحفظ...';
+
+  const slowTimer = setTimeout(function () {
+    setText('msg', 'الشبكة بطيئة، استنى ولا تضغط تاني.');
+  }, 15000);
+
+  api('saveViolation', { id: user.id, token: user.token, unit: unit, party: party, company: company, desc: desc })
+    .then(function (res) {
+      clearTimeout(slowTimer);
+      setText('msg', '');
+      const text = '🚨 مخالفة جديدة\n' +
+                   'الوحدة: ' + unit + '\n' +
+                   'تخص: ' + party + (company ? ' (' + company + ')' : '') + '\n' +
+                   'المخالفة: ' + desc + '\n' +
+                   'بواسطة: ' + user.name + '\n' +
+                   'الرقم المرجعي: ' + res.ref;
+      document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      document.getElementById('msgBox').value = text;
+      showScreen('done');
+    })
+    .catch(function (err) {
+      clearTimeout(slowTimer);
+      btn.disabled = false;
+      btn.textContent = 'حفظ المخالفة';
+      if (String(err.message).indexOf('انتهت الجلسة') !== -1) {
+        logout();
+        setText('idMsg', 'انتهت الجلسة، سجل دخول من جديد.');
+        return;
+      }
+      setText('msg', 'حصل خطأ: ' + err.message);
+    });
+}
+
+if (user && user.id && user.token) { showForm(); } else { showScreen('id'); }
+</script>
+</body>
+</html>

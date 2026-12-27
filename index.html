@@ -21,17 +21,24 @@
   #idBtn, #passBtn, #send, #vBtn { background:#2563eb; }
   #wa { background:#25d366; }
   #copyBtn { background:#0f766e; }
-  #again, #backBtn, #vBack { background:#6b7280; }
+  #again, #backBtn, #vBack, #mineBack { background:#6b7280; }
   #msgBox { display:none; margin-top:12px; min-height:110px; }
   .err { margin-top:12px; color:#b91c1c; }
-  .who { background:#eef2ff; padding:10px 12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .who { background:#eef2ff; padding:10px 12px; border-radius:8px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .who a { font-size:13px; color:#2563eb; cursor:pointer; margin-right:10px; }
   .hint { font-size:13px; color:#6b7280; margin-top:6px; }
   .res { margin-top:14px; padding:14px; border-radius:10px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
   .res.ok { background:#dcfce7; }
   .res.warn { background:#fef3c7; }
   .res.bad { background:#fee2e2; }
-  #idBox, #passBox, #formBox, #done, #verifyBox, #confirmWrap, #companyWrap { display:none; }
+  .item { border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-top:12px; }
+  .item .meta { font-size:13px; color:#6b7280; overflow-wrap:anywhere; }
+  .item .desc { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .item .acts { display:flex; gap:8px; }
+  .item .acts .mini { margin-top:8px; min-height:44px; padding:10px; font-size:15px; flex:1; }
+  .mini.wa { background:#25d366; }
+  .mini.cp { background:#0f766e; }
+  #idBox, #passBox, #formBox, #done, #verifyBox, #mineBox, #confirmWrap, #companyWrap { display:none; }
   .err, .hint, .who, label { overflow-wrap:anywhere; }
 </style>
 </head>
@@ -66,6 +73,7 @@
     <div class="who">
       <span>👤 <b id="whoName"></b></span>
       <span>
+        <a onclick="openMine()">📋 مخالفاتي</a>
         <a id="verifyLink" onclick="openVerify()" style="display:none">🔍 تحقق</a>
         <a onclick="logout()">تسجيل الخروج</a>
       </span>
@@ -100,6 +108,7 @@
     <button type="button" id="copyBtn" onclick="copyMsg()">نسخ الرسالة (لو الواتساب ما فتحش)</button>
     <textarea id="msgBox" readonly></textarea>
     <button type="button" id="again" onclick="resetForm()">تسجيل مخالفة جديدة</button>
+    <div class="hint">لو الرسالة ما اتبعتش لأي سبب، افتح <b>📋 مخالفاتي</b> وأعد إرسالها من غير ما تسجلها تاني.</div>
   </div>
 
   <!-- 5) التحقق من رسالة (للمشرف) -->
@@ -111,10 +120,19 @@
     <button type="button" id="vBack" onclick="showForm()">رجوع</button>
     <div id="vRes"></div>
   </div>
+
+  <!-- 6) مخالفاتي -->
+  <div id="mineBox">
+    <h3>📋 مخالفاتي</h3>
+    <div class="hint">آخر 20 مخالفة سجلتها. لو واحدة ما اتبعتش على الجروب، أعد إرسالها من هنا من غير ما تسجلها تاني.</div>
+    <div id="mineList"></div>
+    <div id="mineMsg" class="err"></div>
+    <button type="button" id="mineBack" onclick="showForm()">رجوع</button>
+  </div>
 </div>
 
 <script>
-/* ضع هنا رابط تطبيق الويب (Apps Script) الذي ينتهي بـ /exec */
+/* رابط تطبيق الويب (Apps Script) الذي ينتهي بـ /exec */
 const API_URL = 'https://script.google.com/macros/s/AKfycbzvrf8kagfuUN-q3Mp-nGagqE3I2tzqdMWA8EG4KL7G89ZGEKyufZdKKJVh55hwgKnm/exec';
 
 let user = null;
@@ -149,6 +167,7 @@ function showScreen(name) {
   show('formBox', name === 'form');
   show('done', name === 'done');
   show('verifyBox', name === 'verify');
+  show('mineBox', name === 'mine');
   window.scrollTo(0, 0);
 }
 
@@ -156,6 +175,32 @@ function showForm() {
   setText('whoName', user.name);
   document.getElementById('verifyLink').style.display = (user.role === 'مشرف') ? 'inline' : 'none';
   showScreen('form');
+}
+
+/* --- صياغة الرسالة (نفس الشكل دايمًا عشان التحقق يشتغل) --- */
+function buildMsg(o) {
+  return '🚨 مخالفة جديدة\n' +
+         'الوحدة: ' + o.unit + '\n' +
+         'تخص: ' + o.party + (o.company ? ' (' + o.company + ')' : '') + '\n' +
+         'المخالفة: ' + o.desc + '\n' +
+         'بواسطة: ' + o.name + '\n' +
+         'الرقم المرجعي: ' + o.ref;
+}
+
+function copyText(text, btn, label) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  btn.textContent = ok ? 'تم النسخ ✅' : 'تعذر النسخ';
+  setTimeout(function () { btn.textContent = label; }, 2500);
 }
 
 /* --- الخطوة 1: المعرّف --- */
@@ -241,7 +286,7 @@ function toggleCompany() {
   if (!isCompany) document.getElementById('company').value = '';
 }
 
-/* --- نسخ الرسالة --- */
+/* --- نسخ الرسالة (شاشة النجاح) --- */
 function copyMsg() {
   const box = document.getElementById('msgBox');
   const btn = document.getElementById('copyBtn');
@@ -268,6 +313,79 @@ function resetForm() {
   document.getElementById('msgBox').style.display = 'none';
   document.getElementById('copyBtn').textContent = 'نسخ الرسالة (لو الواتساب ما فتحش)';
   showForm();
+}
+
+/* --- مخالفاتي: إعادة إرسال بدون تسجيل جديد --- */
+function openMine() {
+  const list = document.getElementById('mineList');
+  list.textContent = 'جاري التحميل...';
+  setText('mineMsg', '');
+  showScreen('mine');
+
+  api('myViolations', { id: user.id, token: user.token })
+    .then(function (res) {
+      list.textContent = '';
+      if (!res.items.length) {
+        list.textContent = 'مفيش مخالفات مسجلة باسمك لسه.';
+        return;
+      }
+      res.items.forEach(function (it) {
+        const text = buildMsg({
+          unit: it.unit, party: it.party, company: it.company,
+          desc: it.desc, name: user.name, ref: it.ref
+        });
+
+        const box = document.createElement('div');
+        box.className = 'item';
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = it.ref + ' • ' + it.when;
+
+        const head = document.createElement('div');
+        head.innerHTML = '';
+        const strong = document.createElement('b');
+        strong.textContent = 'الوحدة: ' + it.unit + ' • ' + it.party + (it.company ? ' (' + it.company + ')' : '');
+        head.appendChild(strong);
+
+        const desc = document.createElement('div');
+        desc.className = 'desc';
+        desc.textContent = it.desc;
+
+        const acts = document.createElement('div');
+        acts.className = 'acts';
+
+        const wa = document.createElement('a');
+        wa.className = 'btn mini wa';
+        wa.target = '_blank';
+        wa.rel = 'noopener';
+        wa.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+        wa.textContent = 'إرسال على الواتساب';
+
+        const cp = document.createElement('button');
+        cp.type = 'button';
+        cp.className = 'mini cp';
+        cp.textContent = 'نسخ';
+        cp.onclick = function () { copyText(text, cp, 'نسخ'); };
+
+        acts.appendChild(wa);
+        acts.appendChild(cp);
+        box.appendChild(meta);
+        box.appendChild(head);
+        box.appendChild(desc);
+        box.appendChild(acts);
+        list.appendChild(box);
+      });
+    })
+    .catch(function (err) {
+      list.textContent = '';
+      if (String(err.message).indexOf('انتهت الجلسة') !== -1) {
+        logout();
+        setText('idMsg', 'انتهت الجلسة، سجل دخول من جديد.');
+        return;
+      }
+      setText('mineMsg', err.message);
+    });
 }
 
 /* --- التحقق من رسالة (للمشرف) --- */
@@ -344,12 +462,10 @@ function submitForm() {
     .then(function (res) {
       clearTimeout(slowTimer);
       setText('msg', '');
-      const text = '🚨 مخالفة جديدة\n' +
-                   'الوحدة: ' + unit + '\n' +
-                   'تخص: ' + party + (company ? ' (' + company + ')' : '') + '\n' +
-                   'المخالفة: ' + desc + '\n' +
-                   'بواسطة: ' + user.name + '\n' +
-                   'الرقم المرجعي: ' + res.ref;
+      const text = buildMsg({
+        unit: unit, party: party, company: company,
+        desc: desc, name: user.name, ref: res.ref
+      });
       document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(text);
       document.getElementById('msgBox').value = text;
       showScreen('done');

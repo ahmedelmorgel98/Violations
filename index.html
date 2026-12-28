@@ -9,9 +9,25 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚨</text></svg>">
 <style>
   * { box-sizing:border-box; }
-  html, body { margin:0; }
-  body { font-family: Tahoma, Arial, sans-serif; background:#f3f4f6; padding:16px; }
-  .card { width:100%; max-width:480px; margin:auto; background:#fff; padding:20px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,.1); }
+  html, body { margin:0; min-height:100%; }
+  body {
+    font-family: Tahoma, Arial, sans-serif;
+    background:
+      linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.45)),
+      url('bg.jpg') center / cover no-repeat #1e293b;
+    padding:16px;
+  }
+  .card {
+    width:100%;
+    max-width:480px;
+    margin:auto;
+    background:rgba(255, 255, 255, 0.96);
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    padding:20px;
+    border-radius:12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);
+  }
   h2, h3 { margin-top:0; }
   label { display:block; margin:14px 0 6px; font-weight:bold; }
   input, textarea, select { width:100%; padding:12px; font-size:16px; border:1px solid #ccc; border-radius:8px; background:#fff; font-family:inherit; }
@@ -31,7 +47,7 @@
   .res.ok { background:#dcfce7; }
   .res.warn { background:#fef3c7; }
   .res.bad { background:#fee2e2; }
-  .item { border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-top:12px; }
+  .item { border:1px solid #e5e7eb; border-radius:10px; padding:12px; margin-top:12px; background:#fff; }
   .item .meta { font-size:13px; color:#6b7280; overflow-wrap:anywhere; }
   .item .desc { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .item .acts { display:flex; gap:8px; }
